@@ -1093,7 +1093,7 @@ async function openRoom(id) {
   applyRoomLook();
   const cached = chatRows.find(row => row.id === id);
   roomOtherId = cached?.isGroup ? null : (cached?.otherId || null);
-  if (!cached && data && !data.is_group) {
+  if (!roomOtherId && !cached?.isGroup && !(data && data.is_group)) {
     try {
       const { data: others } = await db
         .from('conversation_members')
@@ -3603,6 +3603,7 @@ $('setNotifTest')?.addEventListener('click', openNotifDiag);
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; });
 function isStandaloneApp() {
+  if (window.Capacitor?.isNativePlatform?.() || /TrueChatApp/.test(navigator.userAgent)) return true;   // APK Android
   return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 }
 function hideLanding() {
@@ -4138,7 +4139,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v20 (20/11/2026)'));
+    body.append(scopeNote('Version de l’application : v22 (23/11/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
@@ -5597,10 +5598,17 @@ function attachLocal(stream, media) {
 }
 async function startCall(media) {
   if (!me || !db || !room) return;
-  if (!roomOtherId) { notify('Les appels sont disponibles dans les discussions privées.'); return; }
   if (call || incomingRow) { notify('Un appel est déjà en cours.'); return; }
   if (!navigator.onLine) { notify('Pas de connexion.'); return; }
-  const peerId = roomOtherId;
+  let peerId = roomOtherId;
+  if (!peerId) {
+    // l'identifiant de l'interlocuteur n'est pas connu : on le retrouve (discussion privée = 1 seul autre membre)
+    try {
+      const { data } = await db.from('conversation_members').select('user_id').eq('conversation_id', room).neq('user_id', me.id).limit(2);
+      if (data && data.length === 1) { peerId = data[0].user_id; roomOtherId = peerId; }
+    } catch (error) { /* ignoré */ }
+  }
+  if (!peerId) { notify('Les appels sont disponibles dans les discussions privées.'); return; }
   try {
     const stream = await getMedia(media);
     await loadIce();
