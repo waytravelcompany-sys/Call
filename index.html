@@ -5708,6 +5708,7 @@ async function openAdminSheet() {
     try { await adminCall(fn, args); notify(done); loadStatuses(); openAdminSheet(); } catch (error) { errorMessage(error); }
   };
   sheetOpen('Administration', body => {
+    body.append(adminBtn('📊 Ouvrir le tableau de bord complet', () => window.open('./admin.html', '_blank', 'noopener')));
     const grid = document.createElement('div');
     grid.className = 'adm-stats';
     [['users', 'Utilisateurs'], ['new_users_7d', 'Nouveaux (7 j)'], ['messages', 'Messages'],
@@ -6103,7 +6104,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v22 (23/11/2026)'));
+    body.append(scopeNote('Version de l’application : v23 (05/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
