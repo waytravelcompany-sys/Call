@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f0a1f">
+<title>TRUE CHAT · Admin</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0f0a1f;--panel:#1a1233;--panel2:#231a45;--line:#2f2459;--tx:#f2eeff;--mut:#9d93c4;--acc:#8b5cf6;--acc2:#a78bfa;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+.hide{display:none!important}
+/* connexion */
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.login .card{width:100%;max-width:380px}
+.login h1{margin:0 0 4px;font-size:22px}
+.login p{margin:0 0 14px;color:var(--mut);font-size:13px}
+.in{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:0 0 10px;outline:none}
+.in:focus{border-color:var(--acc)}
+.btn{background:var(--acc);border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:var(--panel2);border:1px solid var(--line)}
+.btn.danger{background:#7f1d1d;color:#fecaca}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:default}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px;white-space:pre-wrap}
+/* mise en page */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:800;font-size:18px;padding:4px 10px 14px}
+.brand small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.nav{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;color:var(--mut);width:100%}
+.nav:hover{background:var(--panel2);color:var(--tx)}
+.nav.on{background:var(--acc);color:#fff}
+.side .grow{flex:1}
+.main{padding:20px;max-width:1100px;width:100%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.top h2{margin:0;font-size:22px}
+.muted{color:var(--mut);font-size:13px}
+.grid{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat b{display:block;font-size:28px;line-height:1.1}
+.stat span{color:var(--mut);font-size:13px}
+.two{grid-template-columns:1fr 1fr}
+h3{margin:0 0 10px;font-size:15px}
+/* graphique */
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bar i{display:block;width:100%;background:linear-gradient(var(--acc2),var(--acc));border-radius:5px 5px 0 0;min-height:2px}
+.bar em{font-style:normal;font-size:11px;color:var(--mut);margin-top:4px}
+.bar u{text-decoration:none;font-size:11px;margin-bottom:2px}
+/* listes */
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.av{width:38px;height:38px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:700;color:var(--acc2);flex:none}
+.info{flex:1;min-width:0}
+.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info small{color:var(--mut);font-size:12px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.tag.a{background:var(--acc);color:#fff}.tag.b{background:var(--bad);color:#2a0a0a}.tag.o{background:var(--ok);color:#06281c}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools .in{margin:0;flex:1;min-width:180px}
+select.in{flex:none;min-width:130px;width:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw}
+.ok{color:var(--ok)}
+@media(max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px;z-index:20;overflow-x:auto}
+  .brand,.side .grow,#out{display:none}
+  .nav{flex-direction:column;gap:2px;font-size:11px;padding:6px 10px;text-align:center;width:auto;flex:1}
+  .main{padding:14px 14px 90px}
+  .two{grid-template-columns:1fr}
+  .row{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <div class="card">
+    <h1>TRUE CHAT · Admin</h1>
+    <p>Connexion réservée aux administrateurs.</p>
+    <input class="in" id="em" type="email" placeholder="Email" autocomplete="username">
+    <input class="in" id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password">
+    <button class="btn" id="go" style="width:100%">Se connecter</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<div class="app hide" id="app">
+  <aside class="side">
+    <div class="brand">TRUE CHAT<small>Tableau de bord admin</small></div>
+    <button class="nav on" data-tab="over">📊 <span>Aperçu</span></button>
+    <button class="nav" data-tab="users">👥 <span>Utilisateurs</span></button>
+    <button class="nav" data-tab="stat">🕒 <span>Statuts</span></button>
+    <button class="nav" data-tab="sto">🗂️ <span>Stockage</span></button>
+    <button class="nav" data-tab="ann">📣 <span>Annonce</span></button>
+    <div class="grow"></div>
+    <button class="nav" id="out">⎋ <span>Déconnexion</span></button>
+  </aside>
+  <main class="main">
+    <div class="top"><h2 id="title">Aperçu</h2><div><span class="muted" id="who"></span> <button class="btn sec sm" id="refresh">↻ Actualiser</button></div></div>
+    <div id="content"></div>
+  </main>
+</div>
+
+<div class="toast hide" id="toast"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const $ = id => document.getElementById(id);
+const cfgScript = document.createElement('script');
+await new Promise((res, rej) => { cfgScript.src = 'config.js'; cfgScript.onload = res; cfgScript.onerror = rej; document.head.append(cfgScript); });
+const cfg = window.TRUE_CHAT_CONFIG;
+const db = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);   // même origine que l'app : la session est partagée
+let me = null, tab = 'over';
+const data = { stats: null, users: [], statuses: [] };
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = iso => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch { return ''; } };
+const fmtT = iso => { try { return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+const size = b => b == null ? '' : b < 1024 ? b + ' o' : b < 1048576 ? Math.round(b / 1024) + ' Ko' : (b / 1048576).toFixed(1) + ' Mo';
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), 3500); }
+const rpc = async (name, args) => { const { data: d, error } = await db.rpc(name, args || {}); if (error) throw error; return d; };
+
+async function isAdmin() {
+  try { return !!(await rpc('is_app_admin')); } catch { return false; }
+}
+async function start() {
+  const { data: s } = await db.auth.getSession();
+  me = s?.session?.user || null;
+  if (me && await isAdmin()) { showApp(); return; }
+  if (me) $('loginErr').textContent = 'Ce compte (' + (me.email || '') + ') n’est pas administrateur.';
+  $('login').classList.remove('hide'); $('app').classList.add('hide');
+}
+$('go').addEventListener('click', async () => {
+  $('loginErr').textContent = ''; $('go').disabled = true;
+  try {
+    const { data: r, error } = await db.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+    if (error) throw error;
+    me = r.user;
+    if (!(await isAdmin())) { await db.auth.signOut(); throw new Error('Ce compte n’est pas administrateur.'); }
+    showApp();
+  } catch (e) { $('loginErr').textContent = e.message || String(e); }
+  $('go').disabled = false;
+});
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+$('out').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+
+function showApp() {
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('who').textContent = me.email || '';
+  load();
+}
+async function load() {
+  $('content').innerHTML = '<p class="muted">Chargement…</p>';
+  const r = await Promise.allSettled([rpc('admin_stats'), rpc('admin_list_users'), rpc('admin_list_statuses')]);
+  const bad = r.find(x => x.status === 'rejected');
+  if (bad) {
+    $('content').innerHTML = '<div class="card"><b>Erreur</b><p class="muted">Exécutez <b>SETUP-TOUT.sql</b> dans Supabase (SQL Editor → Run), puis actualisez.</p><div class="err">' + esc(bad.reason?.message || bad.reason) + '</div></div>';
+    return;
+  }
+  [data.stats, data.users, data.statuses] = r.map(x => x.value);
+  render();
+}
+
+/* ---------- vues ---------- */
+const TITLES = { over: 'Aperçu', users: 'Utilisateurs', stat: 'Statuts actifs', sto: 'Stockage', ann: 'Annonce à tous' };
+function render() {
+  $('title').textContent = TITLES[tab];
+  document.querySelectorAll('.nav[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ({ over: vOver, users: vUsers, stat: vStat, sto: vSto, ann: vAnn })[tab]();
+}
+document.querySelectorAll('.nav[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+$('refresh').addEventListener('click', load);
+
+function vOver() {
+  const s = data.stats || {}, U = data.users;
+  const now = Date.now(), DAY = 864e5;
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(now - i * DAY); d.setHours(0, 0, 0, 0); days.push({ t: d.getTime(), n: 0 }); }
+  U.forEach(u => { const t = new Date(u.created_at).getTime(); for (const d of days) if (t >= d.t && t < d.t + DAY) d.n++; });
+  const max = Math.max(1, ...days.map(d => d.n));
+  const active = U.filter(u => u.last_seen && now - new Date(u.last_seen).getTime() < DAY).length;
+  const active7 = U.filter(u => u.last_seen && now - new Date(u.last_seen).getTime() < 7 * DAY).length;
+  const banned = U.filter(u => u.banned).length;
+  const top = [...U].sort((a, b) => b.messages - a.messages).slice(0, 5);
+  const recent = U.slice(0, 5);
+  const box = (n, l) => `<div class="card stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`;
+  $('content').innerHTML = `
+    <div class="grid stats">
+      ${box(s.users ?? 0, 'Utilisateurs')}${box(s.new_users_7d ?? 0, 'Nouveaux (7 j)')}
+      ${box(active, 'Actifs (24 h)')}${box(active7, 'Actifs (7 j)')}
+      ${box(s.messages ?? 0, 'Messages')}${box(s.conversations ?? 0, 'Discussions')}
+      ${box(s.statuses ?? 0, 'Statuts actifs')}${box(banned, 'Bannis')}
+    </div>
+    <div class="card" style="margin-top:12px"><h3>Inscriptions · 14 derniers jours</h3>
+      <div class="bars">${days.map(d => `<div class="bar"><u>${d.n || ''}</u><i style="height:${Math.round(d.n / max * 100)}%"></i><em>${new Date(d.t).getDate()}</em></div>`).join('')}</div>
+    </div>
+    <div class="grid two" style="margin-top:12px">
+      <div class="card"><h3>Plus actifs (messages)</h3>${top.map(u => userMini(u, u.messages + ' msg')).join('') || '<p class="muted">Aucun.</p>'}</div>
+      <div class="card"><h3>Derniers inscrits</h3>${recent.map(u => userMini(u, fmt(u.created_at))).join('') || '<p class="muted">Aucun.</p>'}</div>
+    </div>`;
+}
+const nm = u => u.full_name || u.username || u.email || 'Sans nom';
+const userMini = (u, right) => `<div class="row"><div class="av">${esc(nm(u)[0]?.toUpperCase() || '?')}</div><div class="info"><b>${esc(nm(u))}</b><small>${esc(u.email || '')}</small></div><span class="muted">${esc(right)}</span></div>`;
+
+let uq = '', uf = 'all';
+function vUsers() {
+  $('content').innerHTML = `
+    <div class="tools"><input class="in" id="uq" placeholder="Rechercher un nom ou un email" value="${esc(uq)}">
+      <select class="in" id="uf"><option value="all">Tous</option><option value="admin">Admins</option><option value="banned">Bannis</option><option value="new">Nouveaux (7 j)</option></select>
+      <button class="btn sec" id="csv">⬇ CSV</button></div>
+    <div class="card" id="ul"></div>`;
+  $('uf').value = uf;
+  const draw = () => {
+    const q = uq.trim().toLowerCase(), now = Date.now();
+    const list = data.users.filter(u =>
+      (!q || ((u.full_name || '') + ' ' + (u.username || '') + ' ' + (u.email || '')).toLowerCase().includes(q)) &&
+      (uf === 'all' || (uf === 'admin' && u.is_admin) || (uf === 'banned' && u.banned) || (uf === 'new' && now - new Date(u.created_at) < 7 * 864e5)));
+    $('ul').innerHTML = `<p class="muted" style="margin:0 0 6px">${list.length} utilisateur(s)</p>` + (list.map(u => `
+      <div class="row"><div class="av">${esc(nm(u)[0]?.toUpperCase() || '?')}</div>
+        <div class="info"><b>${esc(nm(u))}${u.is_admin ? '<span class="tag a">ADMIN</span>' : ''}${u.banned ? '<span class="tag b">BANNI</span>' : ''}</b>
+          <small>${esc(u.email || '')}</small>
+          <small>Inscrit le ${fmt(u.created_at)} · ${u.messages} msg${u.last_seen ? ' · vu ' + fmtT(u.last_seen) : ''}</small></div>
+        <div class="acts">${u.id === me.id ? '<span class="muted">C’est vous</span>' : `
+          <button class="btn sec sm" data-a="adm" data-id="${u.id}">${u.is_admin ? 'Retirer admin' : 'Rendre admin'}</button>
+          ${u.is_admin ? '' : `<button class="btn sec sm" data-a="ban" data-id="${u.id}">${u.banned ? 'Débannir' : 'Bannir'}</button>
+          <button class="btn danger sm" data-a="del" data-id="${u.id}">Supprimer</button>`}`}</div></div>`).join('') || '<p class="muted">Aucun résultat.</p>');
+  };
+  draw();
+  $('uq').addEventListener('input', e => { uq = e.target.value; draw(); });
+  $('uf').addEventListener('change', e => { uf = e.target.value; draw(); });
+  $('csv').addEventListener('click', () => {
+    const rows = [['nom', 'email', 'username', 'inscrit', 'dernier_vu', 'messages', 'admin', 'banni']]
+      .concat(data.users.map(u => [u.full_name, u.email, u.username, u.created_at, u.last_seen, u.messages, u.is_admin, u.banned]));
+    const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+    a.download = 'truechat-utilisateurs.csv'; a.click();
+  });
+  $('ul').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const u = data.users.find(x => x.id === b.dataset.id); if (!u) return;
+    const who = u.email || u.id;
+    try {
+      if (b.dataset.a === 'adm') { if (!confirm((u.is_admin ? 'Retirer le rôle admin à ' : 'Rendre admin : ') + who + ' ?')) return; await rpc('admin_set_admin', { target: u.id, make: !u.is_admin }); }
+      if (b.dataset.a === 'ban') { if (!confirm((u.banned ? 'Débannir ' : 'Bannir ') + who + ' ?')) return; await rpc('admin_ban_user', { target: u.id, ban: !u.banned }); }
+      if (b.dataset.a === 'del') { if (!confirm('Supprimer définitivement ' + who + ' et TOUTES ses données ?\nAction irréversible.')) return; await rpc('admin_delete_user', { target: u.id }); }
+      toast('Fait.'); await load();
+    } catch (err) { toast('Erreur : ' + (err.message || err)); }
+  });
+}
+
+function vStat() {
+  const L = data.statuses;
+  $('content').innerHTML = `<div class="card">${L.length ? L.map(s => `
+    <div class="row"><div class="av">🕒</div><div class="info"><b>${esc(s.name || 'Utilisateur')}</b>
+      <small>${esc(s.type === 'text' ? (s.content || '').slice(0, 100) : s.type)} · expire ${fmtT(s.expires_at)}</small></div>
+      <div class="acts"><button class="btn danger sm" data-id="${esc(s.id)}">Supprimer</button></div></div>`).join('') : '<p class="muted">Aucun statut actif.</p>'}</div>`;
+  $('content').onclick = async e => {
+    const b = e.target.closest('button[data-id]'); if (!b || !confirm('Supprimer ce statut ?')) return;
+    try { await rpc('admin_delete_status', { sid: String(b.dataset.id) }); toast('Statut supprimé.'); await load(); } catch (err) { toast('Erreur : ' + (err.message || err)); }
+  };
+}
+
+async function vSto(bucket, path = '') {
+  const c = $('content'); c.onclick = null;
+  if (!bucket) {
+    c.innerHTML = '<p class="muted">Chargement…</p>';
+    const { data: bs, error } = await db.storage.listBuckets();
+    if (error || !bs?.length) { c.innerHTML = '<div class="card"><p class="muted">Aucun bucket visible. Exécutez SETUP-TOUT.sql dans Supabase.</p></div>'; return; }
+    c.innerHTML = '<div class="card">' + bs.map(b => `<div class="row"><div class="av">🗂️</div><div class="info"><b>${esc(b.name)}</b><small>${b.public ? 'public' : 'privé'}</small></div><div class="acts"><button class="btn sec sm" data-b="${esc(b.name)}">Ouvrir</button></div></div>`).join('') + '</div>';
+    c.onclick = e => { const b = e.target.closest('button[data-b]'); if (b) vSto(b.dataset.b, ''); };
+    return;
+  }
+  c.innerHTML = '<p class="muted">Chargement…</p>';
+  const { data: items, error } = await db.storage.from(bucket).list(path, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+  if (error) { c.innerHTML = '<div class="err">' + esc(error.message) + '</div>'; return; }
+  const pre = path ? path + '/' : '';
+  const up = path ? path.split('/').slice(0, -1).join('/') : null;
+  c.innerHTML = `<div class="tools"><button class="btn sec" id="back">← ${path ? 'Dossier parent' : 'Buckets'}</button><span class="muted" style="align-self:center">${esc(bucket + '/' + path)}</span></div>
+    <div class="card">${(items || []).map((it, i) => it.id ? `
+      <div class="row"><div class="av">📄</div><div class="info"><b>${esc(it.name)}</b><small>${size(it.metadata?.size)} · ${fmt(it.created_at)}</small></div>
+      <div class="acts"><button class="btn sec sm" data-v="${i}">Aperçu</button><button class="btn danger sm" data-d="${i}">Supprimer</button></div></div>` : `
+      <div class="row"><div class="av">📁</div><div class="info"><b>${esc(it.name)}</b></div><div class="acts"><button class="btn sec sm" data-o="${i}">Ouvrir</button></div></div>`).join('') || '<p class="muted">Dossier vide.</p>'}</div>`;
+  $('back').onclick = () => up === null ? vSto() : vSto(bucket, up);
+  c.onclick = async e => {
+    const b = e.target.closest('button'); if (!b || !b.dataset) return;
+    const k = b.dataset;
+    if (k.o != null) return vSto(bucket, pre + items[k.o].name);
+    if (k.v != null) { const { data: s } = await db.storage.from(bucket).createSignedUrl(pre + items[k.v].name, 300); if (s?.signedUrl) window.open(s.signedUrl, '_blank', 'noopener'); return; }
+    if (k.d != null) {
+      if (!confirm('Supprimer ce fichier définitivement ?')) return;
+      const { data: r, error: er } = await db.storage.from(bucket).remove([pre + items[k.d].name]);
+      if (er || !r?.length) return toast('Refusé : exécutez SETUP-TOUT.sql dans Supabase.');
+      toast('Fichier supprimé.'); vSto(bucket, path);
+    }
+  };
+}
+
+function vAnn() {
+  $('content').onclick = null;
+  $('content').innerHTML = `<div class="card" style="max-width:560px"><h3>Notification envoyée à tous les utilisateurs</h3>
+    <input class="in" id="at" placeholder="Titre (ex : TRUE CHAT)">
+    <textarea class="in" id="ab" rows="4" placeholder="Message"></textarea>
+    <button class="btn" id="as">Envoyer à tous</button>
+    <p class="muted">Nécessite la fonction <b>admin-broadcast</b> (voir ADMIN-GUIDE.md).</p></div>`;
+  $('as').onclick = async () => {
+    const body = $('ab').value.trim(); if (!body) return toast('Écrivez un message.');
+    if (!confirm('Envoyer cette notification à TOUS les utilisateurs ?')) return;
+    $('as').disabled = true;
+    try {
+      const { data: d, error } = await db.functions.invoke('admin-broadcast', { body: { title: $('at').value.trim() || 'TRUE CHAT', body } });
+      if (error) throw error;
+      toast('Envoyé à ' + (d?.sent ?? 0) + ' appareil(s).'); $('ab').value = '';
+    } catch (e) { toast('Erreur : ' + (e.message || e)); }
+    $('as').disabled = false;
+  };
+}
+
+db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { $('app').classList.add('hide'); $('login').classList.remove('hide'); } });
+start();
+</script>
+</body>
+</html>
