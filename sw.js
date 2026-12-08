@@ -1,5 +1,5 @@
 /* TRUE CHAT — service worker : installation PWA, mode hors-ligne et notifications push */
-const CACHE = 'truechat-shell-v22';
+const CACHE = 'truechat-shell-v23';
 const CDN_CACHE = 'truechat-cdn-v1';
 const IMG_CACHE = 'truechat-img-v1';
 const SHELL = [
@@ -107,6 +107,8 @@ self.addEventListener('fetch', event => {
   }
   // Supabase (données privées), autres sites : jamais en cache
   if (url.origin !== self.location.origin) return;
+  // Tableau de bord admin : page indépendante, jamais servie par le cache de l'app
+  if (url.pathname.endsWith('/admin.html')) return;
 
   if (request.mode === 'navigate') {
     // Page : ouverture instantanée depuis le cache, mise à jour en arrière-plan
