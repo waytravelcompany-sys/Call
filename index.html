@@ -5619,6 +5619,29 @@ async function adminCall(name, args) {
 function adminDate(iso) {
   try { return new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }); } catch (error) { return ''; }
 }
+// Tableau de bord admin complet, affiché DANS l'app (page admin.html en plein écran, même session de connexion).
+// Visible uniquement pour un administrateur ; chaque action est de toute façon vérifiée côté serveur.
+function openAdminDashboard() {
+  if (document.getElementById('admDash')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'admDash';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0f0a1f;display:flex;flex-direction:column;';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#1a1233;border-bottom:1px solid #2f2459;color:#f2eeff;font:600 16px system-ui,sans-serif;';
+  const back = document.createElement('button');
+  back.textContent = '‹ Retour';
+  back.style.cssText = 'background:none;border:0;color:#a78bfa;font:600 16px system-ui,sans-serif;padding:6px 8px;cursor:pointer;';
+  const t = document.createElement('span');
+  t.textContent = 'Administration';
+  const frame = document.createElement('iframe');
+  frame.src = './admin.html';
+  frame.title = 'Administration';
+  frame.style.cssText = 'flex:1;width:100%;border:0;background:#0f0a1f;';
+  back.addEventListener('click', () => wrap.remove());
+  bar.append(back, t);
+  wrap.append(bar, frame);
+  document.body.append(wrap);
+}
 function adminBtn(label, onClick, danger) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -5708,7 +5731,7 @@ async function openAdminSheet() {
     try { await adminCall(fn, args); notify(done); loadStatuses(); openAdminSheet(); } catch (error) { errorMessage(error); }
   };
   sheetOpen('Administration', body => {
-    body.append(adminBtn('📊 Ouvrir le tableau de bord complet', () => window.open('./admin.html', '_blank', 'noopener')));
+    body.append(adminBtn('📊 Ouvrir le tableau de bord complet', () => { closeSheet(); openAdminDashboard(); }));
     const grid = document.createElement('div');
     grid.className = 'adm-stats';
     [['users', 'Utilisateurs'], ['new_users_7d', 'Nouveaux (7 j)'], ['messages', 'Messages'],
@@ -6104,7 +6127,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v23 (05/12/2026)'));
+    body.append(scopeNote('Version de l’application : v25 (13/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
@@ -8095,6 +8118,7 @@ function openChatMenu(row) {
     body.append(optRow('Ajouter à la liste', '›', () => openListsSheet(row)));
     if (!row.isGroup && row.otherId) {
       body.append(act('Bloquer ' + row.name, '⛔', () => blockUser(row.otherId)));
+      body.append(act('Signaler ' + row.name, '🚩', () => reportUser(row.otherId, row.name)));
     }
     body.append(
       act('Effacer la discussion', '✖', async () => {
@@ -8119,6 +8143,27 @@ async function deleteDiscussion(row) {
   prefs.clearedAt[row.id] = Date.now();
   savePrefs();
   notify('Discussion supprimée.');
+}
+const REPORT_REASONS = [['spam', 'Spam ou publicité'], ['harcelement', 'Harcèlement ou menaces'], ['arnaque', 'Arnaque ou fraude'], ['contenu_inapproprie', 'Contenu inapproprié'], ['autre', 'Autre raison']];
+function reportUser(userId, name) {
+  if (!me || !userId || userId === me.id) return;
+  sheetOpen('Signaler ' + (name || 'cette personne'), body => {
+    body.append(scopeNote('Choisissez la raison. L’équipe TRUE CHAT examinera le signalement ; la personne ne sera pas prévenue.'));
+    REPORT_REASONS.forEach(([code, label]) => {
+      body.append(optRow(label, '›', async () => {
+        closeSheet();
+        const { error } = await db.from('reports').insert({ reporter_id: me.id, reported_id: userId, reason: code });
+        if (error) {
+          const msg = String(error.message || '');
+          errorMessage(new Error(/Trop de signalements/i.test(msg) ? msg
+            : /reports|schema cache|does not exist/i.test(msg) ? 'Signalement indisponible : exécutez SETUP-SECURITE-1.sql dans Supabase.'
+            : msg));
+          return;
+        }
+        notify('Merci, signalement envoyé.');
+      }));
+    });
+  });
 }
 async function blockUser(userId) {
   if (!(await glassConfirm('Elle ne pourra plus vous écrire.', 'Bloquer', 'Bloquer cette personne ?'))) return;
@@ -8455,6 +8500,8 @@ async function renderInfoPage() {
         else await blockUser(person.id);
         renderInfoPage();
       }, { danger: true, noChevron: true }));
+    danger.append(infoRow($('settingsBlocked') || 'setTheme',
+      'Signaler ' + title, '', () => reportUser(person.id, title), { danger: true, noChevron: true }));
     body.append(danger);
   }
 }
