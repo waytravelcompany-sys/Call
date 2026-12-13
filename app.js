@@ -3880,7 +3880,7 @@ async function openAdminSheet() {
     body.append(scopeNote('Les actions sont vérifiées sur le serveur : seuls les admins peuvent les exécuter.'));
   });
 }
-$('setAdmin')?.addEventListener('click', openAdminSheet);
+$('setAdmin')?.addEventListener('click', openAdminDashboard);
 
 /* ---------- Langues (traduction de toute l'interface) ---------- */
 const LANGS = [['fr', 'Français'], ['en', 'English'], ['rn', 'Kirundi'], ['sw', 'Kiswahili'], ['es', 'Español'], ['pt', 'Português']];
@@ -4163,7 +4163,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v25 (13/12/2026)'));
+    body.append(scopeNote('Version de l’application : v26 (13/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
