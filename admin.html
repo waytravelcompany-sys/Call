@@ -97,6 +97,7 @@ select.in{flex:none;min-width:130px;width:auto}
     <div class="brand">TRUE CHAT<small>Tableau de bord admin</small></div>
     <button class="nav on" data-tab="over">📊 <span>Aperçu</span></button>
     <button class="nav" data-tab="users">👥 <span>Utilisateurs</span></button>
+    <button class="nav" data-tab="rep">🚩 <span>Signalements <b id="repN" class="tag b hide"></b></span></button>
     <button class="nav" data-tab="stat">🕒 <span>Statuts</span></button>
     <button class="nav" data-tab="sto">🗂️ <span>Stockage</span></button>
     <button class="nav" data-tab="ann">📣 <span>Annonce</span></button>
@@ -119,7 +120,7 @@ await new Promise((res, rej) => { cfgScript.src = 'config.js'; cfgScript.onload 
 const cfg = window.TRUE_CHAT_CONFIG;
 const db = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);   // même origine que l'app : la session est partagée
 let me = null, tab = 'over';
-const data = { stats: null, users: [], statuses: [] };
+const data = { stats: null, users: [], statuses: [], reports: [], repOk: true };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = iso => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch { return ''; } };
@@ -166,15 +167,18 @@ async function load() {
     return;
   }
   [data.stats, data.users, data.statuses] = r.map(x => x.value);
+  try { data.reports = await rpc('admin_list_reports'); data.repOk = true; } catch (e) { data.reports = []; data.repOk = false; data.repErr = e.message || String(e); }
+  const open = data.reports.filter(x => x.status === 'open').length;
+  $('repN').textContent = open; $('repN').classList.toggle('hide', !open);
   render();
 }
 
 /* ---------- vues ---------- */
-const TITLES = { over: 'Aperçu', users: 'Utilisateurs', stat: 'Statuts actifs', sto: 'Stockage', ann: 'Annonce à tous' };
+const TITLES = { over: 'Aperçu', users: 'Utilisateurs', rep: 'Signalements', stat: 'Statuts actifs', sto: 'Stockage', ann: 'Annonce à tous' };
 function render() {
   $('title').textContent = TITLES[tab];
   document.querySelectorAll('.nav[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ({ over: vOver, users: vUsers, stat: vStat, sto: vSto, ann: vAnn })[tab]();
+  ({ over: vOver, users: vUsers, rep: vRep, stat: vStat, sto: vSto, ann: vAnn })[tab]();
 }
 document.querySelectorAll('.nav[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
 $('refresh').addEventListener('click', load);
@@ -254,6 +258,29 @@ function vUsers() {
       toast('Fait.'); await load();
     } catch (err) { toast('Erreur : ' + (err.message || err)); }
   });
+}
+
+const REASONS = { spam: 'Spam', harcelement: 'Harcèlement', arnaque: 'Arnaque', contenu_inapproprie: 'Contenu inapproprié', autre: 'Autre' };
+function vRep() {
+  if (!data.repOk) { $('content').innerHTML = '<div class="card"><b>Signalements indisponibles</b><p class="muted">Exécutez <b>SETUP-SECURITE-1.sql</b> dans Supabase, puis actualisez.</p><div class="err">' + esc(data.repErr) + '</div></div>'; return; }
+  const L = data.reports;
+  $('content').innerHTML = `<div class="card">${L.length ? L.map(r => `
+    <div class="row"><div class="av">🚩</div>
+      <div class="info"><b>${esc(r.reported_name || 'Utilisateur')}<span class="tag ${r.status === 'open' ? 'b' : 'o'}">${r.status === 'open' ? 'À TRAITER' : 'TRAITÉ'}</span>${r.reported_banned ? '<span class="tag a">BANNI</span>' : ''}</b>
+        <small>${esc(REASONS[r.reason] || r.reason)} · signalé par ${esc(r.reporter_name || '?')} · ${fmtT(r.created_at)}</small>
+        <small>${esc(r.reported_email || '')}</small></div>
+      <div class="acts">
+        ${r.reported_banned ? '' : `<button class="btn danger sm" data-a="ban" data-id="${r.id}">Bannir</button>`}
+        ${r.status === 'open' ? `<button class="btn sec sm" data-a="done" data-id="${r.id}">Marquer traité</button>` : ''}</div></div>`).join('') : '<p class="muted">Aucun signalement.</p>'}</div>`;
+  $('content').onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const r = L.find(x => String(x.id) === b.dataset.id); if (!r) return;
+    try {
+      if (b.dataset.a === 'ban') { if (!confirm('Bannir ' + (r.reported_email || r.reported_name) + ' ?')) return; await rpc('admin_ban_user', { target: r.reported_id, ban: true }); await rpc('admin_resolve_report', { rid: r.id }); }
+      else await rpc('admin_resolve_report', { rid: r.id });
+      toast('Fait.'); await load();
+    } catch (err) { toast('Erreur : ' + (err.message || err)); }
+  };
 }
 
 function vStat() {
