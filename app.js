@@ -4042,6 +4042,7 @@ function applyWalls() {
     bg.style.setProperty('--walldim', String(dim));
     bg.style.backgroundImage = home ? 'url("' + home + '")' : '';
     bg.classList.toggle('haswall', !!home);
+    applyVideoWall();
   }
   const msgs = $('messages');
   if (msgs) {
@@ -4120,7 +4121,64 @@ function wallRow(body, label, key, reopen) {
     }));
   }
 }
+const VIDEO_WALLS = [
+  { id: '1', name: 'Cœur néon' },
+  { id: '2', name: 'Rythme' },
+  { id: '3', name: 'Étincelles' },
+  { id: '4', name: 'Réseau rouge' }
+];
+const VID_KEY = 'truechat.wall.video';
+function videoWallGet() { try { return localStorage.getItem(VID_KEY) || ''; } catch (error) { return ''; } }
+function applyVideoWall() {
+  const bg = $('bg'), v = $('bgVideo');
+  if (!bg || !v) return;
+  const id = videoWallGet();
+  const ok = VIDEO_WALLS.some(w => w.id === id);
+  bg.classList.toggle('hasvid', ok);
+  document.body.classList.toggle('has-wall', ok || document.body.classList.contains('has-wall'));
+  if (!ok) {
+    if (v.getAttribute('src')) { try { v.pause(); } catch (error) { /* ignoré */ } v.removeAttribute('src'); v.load(); }
+    return;
+  }
+  const src = 'wall-' + id + '.mp4';
+  if (v.getAttribute('src') !== src) v.setAttribute('src', src);
+  v.muted = true;
+  const p = v.play();
+  if (p && p.catch) p.catch(() => { /* lecture bloquée : image fixe */ });
+}
+document.addEventListener('visibilitychange', () => {
+  const v = $('bgVideo');
+  if (!v || !v.getAttribute('src')) return;
+  if (document.hidden) { try { v.pause(); } catch (error) { /* ignoré */ } } else { v.play().catch(() => {}); }
+});
+function setVideoWall(id) {
+  try { if (id) localStorage.setItem(VID_KEY, id); else localStorage.removeItem(VID_KEY); } catch (error) { /* ignoré */ }
+  if (id && currentLook() === 'soft') { applyLook('softnight'); notify('Style « Soft nuit » activé pour mieux lire sur la vidéo.'); }
+  applyWalls();
+}
+function renderVideoWallSection(body, reopen) {
+  const title = document.createElement('h4');
+  title.className = 'sec-title';
+  title.textContent = 'Fond animé (vidéo)';
+  body.append(title);
+  body.append(scopeNote('S’applique derrière la liste des discussions. Vidéo sans son, légère. Elle se met en pause quand l’app est en arrière-plan.'));
+  const grid = document.createElement('div');
+  grid.className = 'vid-grid';
+  const cur = videoWallGet();
+  VIDEO_WALLS.forEach(w => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vid-card' + (cur === w.id ? ' on' : '');
+    b.innerHTML = '<img alt="" src="wall-' + w.id + '.jpg"><span></span>';
+    b.querySelector('span').textContent = w.name;
+    b.addEventListener('click', () => { setVideoWall(w.id); reopen(); });
+    grid.append(b);
+  });
+  body.append(grid);
+  if (cur) body.append(optRow('Retirer le fond animé', '', () => { setVideoWall(''); reopen(); }));
+}
 function renderWallSection(body, reopen) {
+  renderVideoWallSection(body, reopen);
   const title = document.createElement('h4');
   title.className = 'sec-title';
   title.textContent = 'Fond d’écran (photo de la galerie)';
@@ -4175,7 +4233,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v27 (15/12/2026)'));
+    body.append(scopeNote('Version de l’application : v28 (15/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
