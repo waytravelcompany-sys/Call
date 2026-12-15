@@ -1510,10 +1510,20 @@ html:is([data-look="soft"], [data-look="softnight"]):not(#_) body .sc-plus { bor
 html:is([data-look="soft"], [data-look="softnight"]):not(#_) body .auth-card::before { display: none; }
 html:is([data-look="soft"], [data-look="softnight"]):not(#_) body #authForm button.btn-liquid[type="submit"] { padding-right: 64px; }
 html:is([data-look="soft"], [data-look="softnight"]):not(#_) body #authForm button.btn-liquid[type="submit"]::after { content: "→"; display: grid; place-items: center; position: absolute; z-index: 1; right: 8px; top: 50%; left: auto; bottom: auto; width: 40px; height: 40px; aspect-ratio: auto; transform: translateY(-50%); animation: none; border-radius: 50%; background: rgba(255, 255, 255, .22); color: #fff; font-size: 21px; font-weight: 700; }
+
+#bgVideo { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+#bg.hasvid #bgVideo { display: block; }
+#bg.hasvid i { display: none !important; }
+html:is([data-look="soft"], [data-look="softnight"]) #bg.hasvid { background: #000; }
+.vid-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 4px 2px 10px; }
+.vid-card { position: relative; border: 2px solid transparent; border-radius: 16px; overflow: hidden; padding: 0; background: #000; aspect-ratio: 3 / 4; cursor: pointer; }
+.vid-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vid-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 8px; font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.75)); text-align: left; }
+.vid-card.on { border-color: #2f7bff; box-shadow: 0 0 0 3px rgba(47,123,255,.35); }
 </style>
 </head>
 <body>
-<div id="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+<div id="bg" aria-hidden="true"><video id="bgVideo" muted loop playsinline webkit-playsinline preload="auto" tabindex="-1"></video><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
 <div id="app">
 
   <!-- ===================== AUTHENTIFICATION ===================== -->
@@ -6198,6 +6208,7 @@ function applyWalls() {
     bg.style.setProperty('--walldim', String(dim));
     bg.style.backgroundImage = home ? 'url("' + home + '")' : '';
     bg.classList.toggle('haswall', !!home);
+    applyVideoWall();
   }
   const msgs = $('messages');
   if (msgs) {
@@ -6276,7 +6287,64 @@ function wallRow(body, label, key, reopen) {
     }));
   }
 }
+const VIDEO_WALLS = [
+  { id: '1', name: 'Cœur néon' },
+  { id: '2', name: 'Rythme' },
+  { id: '3', name: 'Étincelles' },
+  { id: '4', name: 'Réseau rouge' }
+];
+const VID_KEY = 'truechat.wall.video';
+function videoWallGet() { try { return localStorage.getItem(VID_KEY) || ''; } catch (error) { return ''; } }
+function applyVideoWall() {
+  const bg = $('bg'), v = $('bgVideo');
+  if (!bg || !v) return;
+  const id = videoWallGet();
+  const ok = VIDEO_WALLS.some(w => w.id === id);
+  bg.classList.toggle('hasvid', ok);
+  document.body.classList.toggle('has-wall', ok || document.body.classList.contains('has-wall'));
+  if (!ok) {
+    if (v.getAttribute('src')) { try { v.pause(); } catch (error) { /* ignoré */ } v.removeAttribute('src'); v.load(); }
+    return;
+  }
+  const src = 'wall-' + id + '.mp4';
+  if (v.getAttribute('src') !== src) v.setAttribute('src', src);
+  v.muted = true;
+  const p = v.play();
+  if (p && p.catch) p.catch(() => { /* lecture bloquée : image fixe */ });
+}
+document.addEventListener('visibilitychange', () => {
+  const v = $('bgVideo');
+  if (!v || !v.getAttribute('src')) return;
+  if (document.hidden) { try { v.pause(); } catch (error) { /* ignoré */ } } else { v.play().catch(() => {}); }
+});
+function setVideoWall(id) {
+  try { if (id) localStorage.setItem(VID_KEY, id); else localStorage.removeItem(VID_KEY); } catch (error) { /* ignoré */ }
+  if (id && currentLook() === 'soft') { applyLook('softnight'); notify('Style « Soft nuit » activé pour mieux lire sur la vidéo.'); }
+  applyWalls();
+}
+function renderVideoWallSection(body, reopen) {
+  const title = document.createElement('h4');
+  title.className = 'sec-title';
+  title.textContent = 'Fond animé (vidéo)';
+  body.append(title);
+  body.append(scopeNote('S’applique derrière la liste des discussions. Vidéo sans son, légère. Elle se met en pause quand l’app est en arrière-plan.'));
+  const grid = document.createElement('div');
+  grid.className = 'vid-grid';
+  const cur = videoWallGet();
+  VIDEO_WALLS.forEach(w => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vid-card' + (cur === w.id ? ' on' : '');
+    b.innerHTML = '<img alt="" src="wall-' + w.id + '.jpg"><span></span>';
+    b.querySelector('span').textContent = w.name;
+    b.addEventListener('click', () => { setVideoWall(w.id); reopen(); });
+    grid.append(b);
+  });
+  body.append(grid);
+  if (cur) body.append(optRow('Retirer le fond animé', '', () => { setVideoWall(''); reopen(); }));
+}
 function renderWallSection(body, reopen) {
+  renderVideoWallSection(body, reopen);
   const title = document.createElement('h4');
   title.className = 'sec-title';
   title.textContent = 'Fond d’écran (photo de la galerie)';
@@ -6331,7 +6399,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v27 (15/12/2026)'));
+    body.append(scopeNote('Version de l’application : v28 (15/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
