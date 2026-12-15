@@ -1,5 +1,5 @@
 /* TRUE CHAT — service worker : installation PWA, mode hors-ligne et notifications push */
-const CACHE = 'truechat-shell-v27';
+const CACHE = 'truechat-shell-v28';
 const CDN_CACHE = 'truechat-cdn-v1';
 const IMG_CACHE = 'truechat-img-v1';
 const SHELL = [
@@ -14,7 +14,7 @@ const SHELL = [
   './icon-maskable-512.png',
   './ic-camera.png','./ic-gallery.png','./ic-ai.png','./ic-music.png','./ic-shield.png','./ic-lock.png',
   './ic-star.png','./ic-safe.png','./ic-phone.png','./ic-photos.png','./ic-chat.png',
-  './ic-scroll.png','./ic-download.png','./ic-bell.png','./ic-cam2.png','./ic-hourglass.png','./ic-mic.png'
+  './wall-1.mp4','./wall-2.mp4','./wall-3.mp4','./wall-4.mp4','./wall-1.jpg','./wall-2.jpg','./wall-3.jpg','./wall-4.jpg','./ic-scroll.png','./ic-download.png','./ic-bell.png','./ic-cam2.png','./ic-hourglass.png','./ic-mic.png'
 ];
 // Bibliothèque Supabase (chargée depuis esm.sh) : nécessaire pour ouvrir l'app sans réseau
 const SUPABASE_ENTRY = 'https://esm.sh/@supabase/supabase-js@2';
