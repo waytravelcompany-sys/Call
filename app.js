@@ -1725,6 +1725,7 @@ function openMediaComposer(file) {
     }
   };
   x.onclick = () => close(true);
+  ov._close = close;
   tbtn.onclick = () => { tin.hidden = false; tin.value = tag.textContent; tin.focus(); };
   const commit = () => { tag.textContent = tin.value; tag.hidden = !tin.value.trim(); tin.hidden = true; };
   tin.onblur = commit;
@@ -3640,6 +3641,17 @@ $('landingContinue')?.addEventListener('click', () => {
   try { localStorage.setItem('truechat.landingUntil', String(Date.now() + 3 * 24 * 3600 * 1000)); } catch (error) { /* ignoré */ }
   hideLanding();
 });
+(function landingNight() {
+  const el = $('landing');
+  if (!el) return;
+  let night = false;
+  try { night = localStorage.getItem('truechat.landingNight') === '1'; } catch (error) { /* ignoré */ }
+  el.classList.toggle('night', night);
+  $('landingMoon')?.addEventListener('click', () => {
+    const on = el.classList.toggle('night');
+    try { localStorage.setItem('truechat.landingNight', on ? '1' : '0'); } catch (error) { /* ignoré */ }
+  });
+})();
 showLandingIfNeeded();
 
 /* ---------- Administration (réservée aux admins ; contrôle fait côté serveur) ---------- */
@@ -4163,7 +4175,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v26 (13/12/2026)'));
+    body.append(scopeNote('Version de l’application : v27 (15/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
@@ -4865,13 +4877,15 @@ $('roomMenu')?.addEventListener('click', openRoomMenu);
 
 /* ---------- Page « Vous » : lignes et valeurs ---------- */
 const LOOKS = [
+  { id: 'soft', name: 'Soft clair (par défaut)', bg: 'linear-gradient(160deg, #f4f7fc, #dfe7f3)', orb: 'linear-gradient(135deg, #3aa0ff, #0a63e0)' },
+  { id: 'softnight', name: 'Soft nuit', bg: 'linear-gradient(160deg, #1d2438, #0f1422)', orb: 'linear-gradient(135deg, #3aa0ff, #0a63e0)' },
   { id: '', name: 'Classique', bg: 'linear-gradient(160deg, #0b1a3d, #050a18)', orb: 'radial-gradient(circle at 30% 30%, #5aa8ff, #1a4fd0)' },
   { id: 'spheres', name: 'Violet sphères', bg: 'radial-gradient(120% 90% at 30% 0%, #6a1bb0, #1a0236)', orb: 'radial-gradient(circle at 30% 28%, #f6c9ff, #b04cff 50%, #5a12a0)' },
   { id: 'frost', name: 'Violet verre dépoli', bg: 'linear-gradient(160deg, #2a0b6a, #0b0224)', orb: 'linear-gradient(145deg, #b48cff, #4a1fb8)' }
 ];
 const LOOK_KEY = 'truechat.look';
 function currentLook() {
-  try { const v = localStorage.getItem(LOOK_KEY); return v === null ? 'spheres' : (v === 'classic' ? '' : v); } catch (error) { return 'spheres'; }
+  try { const v = localStorage.getItem(LOOK_KEY); return v === null ? 'soft' : (v === 'classic' ? '' : v); } catch (error) { return 'soft'; }
 }
 function applyLook(id) {
   if (id) document.documentElement.dataset.look = id;
@@ -4880,7 +4894,7 @@ function applyLook(id) {
     if (id) localStorage.setItem(LOOK_KEY, id);
     else localStorage.setItem(LOOK_KEY, 'classic');
   } catch (error) { /* ignoré */ }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', id ? '#12012a' : '#050a18');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', id === 'soft' ? '#e9eef6' : id === 'softnight' ? '#121726' : id ? '#12012a' : '#050a18');
   renderSettingsRows();
 }
 function openLookSheet() {
@@ -4905,7 +4919,7 @@ function openLookSheet() {
   });
 }
 function renderSettingsRows() {
-  if ($('rvLook')) $('rvLook').textContent = LOOKS.find(look => look.id === currentLook())?.name || 'Classique';
+  if ($('rvLook')) $('rvLook').textContent = LOOKS.find(look => look.id === currentLook())?.name || 'Soft clair (par défaut)';
   if ($('rvImportant')) {
     const count = starredList().length;
     $('rvImportant').textContent = count ? String(count) : 'Aucun';
@@ -5370,7 +5384,87 @@ function unlockToneAudio() {
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(name =>
   document.addEventListener(name, unlockToneAudio, { once: true, passive: true }));
+/* ---------- Sons personnalisés (fichiers audio du téléphone, gardés sur CET appareil seulement) ---------- */
+const CUSTOM_AUDIO_MAX = 8 * 1024 * 1024;   // 8 Mo
+const customAudio = {};                      // clé -> { url, name }
+function audioDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('truechat-audio', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('files');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function audioStore(mode, key, value) {
+  const dbh = await audioDb();
+  return new Promise((resolve, reject) => {
+    const tx = dbh.transaction('files', mode === 'get' ? 'readonly' : 'readwrite');
+    const st = tx.objectStore('files');
+    const req = mode === 'put' ? st.put(value, key) : mode === 'del' ? st.delete(key) : st.get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function loadCustomAudio() {
+  for (const key of ['ring', 'msg']) {
+    try {
+      const rec = await audioStore('get', key);
+      if (rec?.blob) customAudio[key] = { url: URL.createObjectURL(rec.blob), name: rec.name || 'Mon son' };
+    } catch (error) { /* stockage indisponible : on garde les sons intégrés */ }
+  }
+}
+loadCustomAudio();
+function pickCustomAudio(key, done) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus';
+  input.style.display = 'none';
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (!file) return;
+    const okType = file.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(file.name);
+    if (!okType) { notify('Choisissez un fichier audio (mp3, m4a, wav…).'); return; }
+    if (file.size > CUSTOM_AUDIO_MAX) { notify('Fichier trop lourd (8 Mo maximum).'); return; }
+    // on vérifie que le téléphone sait le lire avant de l'enregistrer
+    const url = URL.createObjectURL(file);
+    const test = new Audio();
+    const playable = await new Promise(resolve => {
+      test.onloadedmetadata = () => resolve(isFinite(test.duration) && test.duration > 0.3);
+      test.onerror = () => resolve(false);
+      test.src = url;
+      setTimeout(() => resolve(false), 6000);
+    });
+    URL.revokeObjectURL(url);
+    if (!playable) { notify('Ce fichier ne peut pas être lu. Essayez un mp3 ou m4a.'); return; }
+    try {
+      await audioStore('put', key, { blob: file, name: file.name.replace(/\.[^.]+$/, '').slice(0, 40) });
+      if (customAudio[key]) URL.revokeObjectURL(customAudio[key].url);
+      customAudio[key] = { url: URL.createObjectURL(file), name: file.name.replace(/\.[^.]+$/, '').slice(0, 40) };
+      notify('Sonnerie enregistrée sur cet appareil.');
+      done?.(true);
+    } catch (error) { notify('Impossible d’enregistrer ce fichier sur cet appareil.'); }
+  }, { once: true });
+  document.body.append(input);
+  input.click();
+}
+async function removeCustomAudio(key) {
+  try { await audioStore('del', key); } catch (error) { /* ignoré */ }
+  if (customAudio[key]) URL.revokeObjectURL(customAudio[key].url);
+  delete customAudio[key];
+}
+let customToneTimer = null;
 function playTone(id) {
+  if (id === 'custom' && customAudio.msg && toneEl) {
+    try {
+      clearTimeout(customToneTimer);
+      toneEl.src = customAudio.msg.url; toneEl.currentTime = 0;
+      toneEl.play().catch(() => {});
+      customToneTimer = setTimeout(() => { try { toneEl.pause(); } catch (e) { /* ignoré */ } }, 6000);   // 6 s maximum pour un message
+    } catch (error) { /* ignoré */ }
+    return;
+  }
+  if (id === 'custom') id = 'cristal';
   const url = toneWav(id);
   if (!url || !toneEl) { playToneWebAudio(id); return; }
   try {
@@ -5422,7 +5516,23 @@ function openSoundsSheet() {
           openSoundsSheet();
         }, { selected: prefs.sound[kind] === id }));
       });
+      if (customAudio.msg) {
+        body.append(optRow('🎵 ' + customAudio.msg.name, 'Mon fichier', () => {
+          prefs.sound[kind] = 'custom';
+          savePrefs();
+          playTone('custom');
+          openSoundsSheet();
+        }, { selected: prefs.sound[kind] === 'custom' }));
+      }
     });
+    body.append(optRow('🎵 Choisir un son depuis le téléphone', '›', () => pickCustomAudio('msg', () => openSoundsSheet())));
+    if (customAudio.msg) {
+      body.append(optRow('Supprimer mon son de message', '', async () => {
+        await removeCustomAudio('msg');
+        ['person', 'group'].forEach(k => { if (prefs.sound[k] === 'custom') prefs.sound[k] = k === 'group' ? 'goutte' : 'cristal'; });
+        savePrefs(); openSoundsSheet();
+      }));
+    }
     body.append(mk('h4', 'opt-sub', 'Sonnerie des appels'));
     Object.entries(RINGS).forEach(([id, ring]) => {
       body.append(optRow(ring.name, '', () => {
@@ -5433,6 +5543,28 @@ function openSoundsSheet() {
         openSoundsSheet();
       }, { selected: (prefs.sound.ring || 'classique') === id }));
     });
+    if (customAudio.ring) {
+      body.append(optRow('🎵 ' + customAudio.ring.name, 'Mon fichier', () => {
+        prefs.sound.ring = 'custom';
+        savePrefs();
+        startRing('preview', 'custom');
+        setTimeout(stopRing, 4000);
+        openSoundsSheet();
+      }, { selected: prefs.sound.ring === 'custom' }));
+    }
+    body.append(optRow('🎵 Choisir une sonnerie depuis le téléphone', '›', () => pickCustomAudio('ring', () => {
+      prefs.sound.ring = 'custom'; savePrefs();
+      startRing('preview', 'custom'); setTimeout(stopRing, 4000);
+      openSoundsSheet();
+    })));
+    if (customAudio.ring) {
+      body.append(optRow('Supprimer ma sonnerie d’appel', '', async () => {
+        await removeCustomAudio('ring');
+        if (prefs.sound.ring === 'custom') prefs.sound.ring = 'classique';
+        savePrefs(); openSoundsSheet();
+      }));
+    }
+    body.append(scopeNote('Le fichier choisi reste sur ce téléphone (rien n’est envoyé). Pour les appels, il joue en boucle jusqu’à la réponse. Pour les messages : 6 secondes maximum.'));
     body.append(optRow('Vibration', prefs.sound.vibrate !== false ? 'Oui' : 'Non', () => {
       prefs.sound.vibrate = prefs.sound.vibrate === false;
       savePrefs();
@@ -5509,7 +5641,9 @@ function startRing(kind, idOverride) {
   if (!ringEl) unlockRing();
   const id = idOverride || prefs.sound?.ring || 'classique';
   const r = RINGS[id] || RINGS.classique;
-  const url = kind === 'in' || kind === 'preview'
+  const url = (id === 'custom' && customAudio.ring && (kind === 'in' || kind === 'preview'))
+    ? customAudio.ring.url
+    : kind === 'in' || kind === 'preview'
     ? ringWav('r-' + id, r.notes, r.total, false)
     : ringWav('back', [[440, 0, 1.2], [480, 0, 1.2]], 4, true);
   ringEl.src = url; ringEl.loop = true; ringEl.volume = 1;
@@ -7400,6 +7534,10 @@ function backLayer() {
   if (isShown('lockScreen')) return null;
   const dlg = document.querySelector('.gdlg-card');
   if (dlg) return { el: dlg, back: () => gdClose?.(null) };
+  // appel en cours : « Retour » ne raccroche pas par accident
+  if (isShown('callView')) return { el: $('callView'), noSwipe: true, back: () => notify('Appuyez sur le bouton rouge pour raccrocher.') };
+  if ($('mediaComposer')) return { el: $('mediaComposer'), back: () => $('mediaComposer')?._close?.(true) };
+  if ($('admDash')) return { el: $('admDash'), back: () => $('admDash')?.remove() };
   if ($('photoView')) return { el: $('photoView'), back: () => closePhoto(true) };
   if (isShown('pinSheet')) return { el: $('pinForm'), back: () => closePin(null) };
   if (isShown('optSheet')) return { el: $('optSheet').querySelector('.sheet-card'), back: closeSheet };
@@ -7513,7 +7651,7 @@ document.addEventListener('touchstart', event => {
   const touch = event.touches[0];
   if (touch.clientX > SWIPE_EDGE) return;
   const layer = backLayer();
-  if (!layer?.el) return;
+  if (!layer?.el || layer.noSwipe) return;
   Object.assign(swipe, { on: true, locked: false, x0: touch.clientX, y0: touch.clientY, dx: 0, t0: Date.now(), layer });
 }, { passive: true });
 document.addEventListener('touchmove', event => {
