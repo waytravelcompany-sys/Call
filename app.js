@@ -4153,7 +4153,7 @@ document.addEventListener('visibilitychange', () => {
 });
 function setVideoWall(id) {
   try { if (id) localStorage.setItem(VID_KEY, id); else localStorage.removeItem(VID_KEY); } catch (error) { /* ignoré */ }
-  if (id && currentLook() === 'soft') { applyLook('softnight'); notify('Style « Soft nuit » activé pour mieux lire sur la vidéo.'); }
+  if (id && ['soft','t-ink','t-astro','t-beige','t-crystal','t-citron','t-rose','t-resine','t-olivier','t-peche'].includes(currentLook())) { applyLook('softnight'); notify('Style « Soft nuit » activé pour mieux lire sur la vidéo.'); }
   applyWalls();
 }
 function renderVideoWallSection(body, reopen) {
@@ -4233,7 +4233,7 @@ function openAboutSheet() {
     });
     body.append(list);
     body.append(scopeNote('Pour une application, une affiche ou un site : contactez-moi.'));
-    body.append(scopeNote('Version de l’application : v28 (15/12/2026)'));
+    body.append(scopeNote('Version de l’application : v31 (19/12/2026)'));
     body.append(optRow('Appeler ' + ABOUT_PHONE, '›', () => { location.href = 'tel:' + ABOUT_TEL; }));
     body.append(optRow('WhatsApp ' + ABOUT_PHONE, '›', () => {
       window.open('https://wa.me/' + ABOUT_TEL.replace('+', ''), '_blank', 'noopener');
@@ -4935,8 +4935,25 @@ $('roomMenu')?.addEventListener('click', openRoomMenu);
 
 /* ---------- Page « Vous » : lignes et valeurs ---------- */
 const LOOKS = [
-  { id: 'soft', name: 'Soft clair (par défaut)', bg: 'linear-gradient(160deg, #f4f7fc, #dfe7f3)', orb: 'linear-gradient(135deg, #3aa0ff, #0a63e0)' },
+  { light: true, id: 'soft', name: 'Soft clair (par défaut)', bg: 'linear-gradient(160deg, #f4f7fc, #dfe7f3)', orb: 'linear-gradient(135deg, #3aa0ff, #0a63e0)' },
   { id: 'softnight', name: 'Soft nuit', bg: 'linear-gradient(160deg, #1d2438, #0f1422)', orb: 'linear-gradient(135deg, #3aa0ff, #0a63e0)' },
+  { id: 't-neon', name: 'Néon vert', bg: 'linear-gradient(160deg, #11160b, #080a06)', orb: 'linear-gradient(135deg, #d8ff3a, #c6ff00)', meta: '#080a06' },
+  { id: 't-olive', name: 'Noir & vert', bg: 'linear-gradient(160deg, #252525, #1a1a1a)', orb: 'linear-gradient(135deg, #a4e34e, #8bd13a)', meta: '#1a1a1a' },
+  { light: true, id: 't-ink', name: 'Noir & blanc', bg: 'linear-gradient(160deg, #f8f8f8, #f2f2f3)', orb: 'linear-gradient(135deg, #3a3a3a, #161616)', meta: '#f2f2f3' },
+  { light: true, id: 't-astro', name: 'Gris & bleu néon', bg: 'linear-gradient(160deg, #e8ebef, #dfe3e8)', orb: 'linear-gradient(135deg, #37c2ff, #1a6bff)', meta: '#dfe3e8' },
+  { id: 't-glass', name: 'Verre vert', bg: 'linear-gradient(160deg, #42645a, #324d42)', orb: 'linear-gradient(135deg, #9bffd8, #6ff0c0)', meta: '#324d42' },
+  { id: 't-cyan', name: 'Cyan néon sombre', bg: 'linear-gradient(160deg, #23252c, #1a1b20)', orb: 'linear-gradient(135deg, #7af0f0, #3de0e0)', meta: '#1a1b20' },
+  { light: true, id: 't-beige', name: 'Beige & marron', bg: 'linear-gradient(160deg, #d3cbbc, #cdc4b4)', orb: 'linear-gradient(135deg, #946a58, #7a5446)', meta: '#cdc4b4' },
+  { light: true, id: 't-crystal', name: 'Cristal vert', bg: 'linear-gradient(160deg, #f4f6ec, #eef0e4)', orb: 'linear-gradient(135deg, #93c24a, #6f9a2c)', meta: '#eef0e4' },
+  { id: 't-orange', name: 'Orange velours', bg: 'linear-gradient(160deg, #df5a1a, #c8470f)', orb: 'linear-gradient(135deg, #3a3a3a, #1d1d1d)', meta: '#c8470f' },
+  { light: true, id: 't-citron', name: 'Citron velours', bg: 'linear-gradient(160deg, #f2f0e6, #e9e7dc)', orb: 'linear-gradient(135deg, #c4f55a, #a4e22a)', meta: '#e9e7dc' },
+  { light: true, id: 't-rose', name: 'Bleu & rose', bg: 'linear-gradient(160deg, #c9d6ee, #bccae6)', orb: 'linear-gradient(135deg, #f4a3bf, #e77fa3)', meta: '#bccae6' },
+  { id: 't-aurore', name: 'Aurore orange', bg: 'linear-gradient(160deg, #1f3040, #16222e)', orb: 'linear-gradient(135deg, #ffb06b, #ff8a3d)', meta: '#16222e' },
+  { light: true, id: 't-resine', name: 'Résine caramel', bg: 'linear-gradient(160deg, #f4ecdc, #efe5d3)', orb: 'linear-gradient(135deg, #c98a4b, #9a5a22)', meta: '#efe5d3' },
+  { light: true, id: 't-olivier', name: 'Résine olive', bg: 'linear-gradient(160deg, #eff2e2, #e8ecd8)', orb: 'linear-gradient(135deg, #8fb04a, #5f7f2a)', meta: '#e8ecd8' },
+  { id: 't-bleu', name: 'Bleu velours', bg: 'linear-gradient(160deg, #3b82d1, #2c6fbd)', orb: 'linear-gradient(135deg, #27437c, #14284d)', meta: '#2c6fbd' },
+  { id: 't-nike', name: 'Orange sur gris', bg: 'linear-gradient(160deg, #48484d, #3b3b3f)', orb: 'linear-gradient(135deg, #ffa04a, #ff7a1a)', meta: '#3b3b3f' },
+  { light: true, id: 't-peche', name: 'Pêche & turquoise', bg: 'linear-gradient(160deg, #f1c7a2, #eab68b)', orb: 'linear-gradient(135deg, #5fc1be, #2f9a9a)', meta: '#eab68b' },
   { id: '', name: 'Classique', bg: 'linear-gradient(160deg, #0b1a3d, #050a18)', orb: 'radial-gradient(circle at 30% 30%, #5aa8ff, #1a4fd0)' },
   { id: 'spheres', name: 'Violet sphères', bg: 'radial-gradient(120% 90% at 30% 0%, #6a1bb0, #1a0236)', orb: 'radial-gradient(circle at 30% 28%, #f6c9ff, #b04cff 50%, #5a12a0)' },
   { id: 'frost', name: 'Violet verre dépoli', bg: 'linear-gradient(160deg, #2a0b6a, #0b0224)', orb: 'linear-gradient(145deg, #b48cff, #4a1fb8)' }
@@ -4952,7 +4969,8 @@ function applyLook(id) {
     if (id) localStorage.setItem(LOOK_KEY, id);
     else localStorage.setItem(LOOK_KEY, 'classic');
   } catch (error) { /* ignoré */ }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', id === 'soft' ? '#e9eef6' : id === 'softnight' ? '#121726' : id ? '#12012a' : '#050a18');
+  const lk = LOOKS.find(l => l.id === id);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', lk && lk.meta ? lk.meta : id === 'soft' ? '#e9eef6' : id === 'softnight' ? '#121726' : id ? '#12012a' : '#050a18');
   renderSettingsRows();
 }
 function openLookSheet() {
@@ -4966,7 +4984,9 @@ function openLookSheet() {
       const orb = mk('i');
       orb.style.background = look.orb;
       orb.style.borderRadius = '50%';
-      tile.append(orb, mk('span', '', look.name));
+      const lab = mk('span', '', look.name);
+      if (look.light) { lab.style.color = '#1a2236'; lab.style.textShadow = 'none'; }
+      tile.append(orb, lab);
       tile.addEventListener('click', () => {
         applyLook(look.id);
         openLookSheet();
