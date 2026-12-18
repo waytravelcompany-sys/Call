@@ -1,5 +1,5 @@
 /* TRUE CHAT — service worker : installation PWA, mode hors-ligne et notifications push */
-const CACHE = 'truechat-shell-v28';
+const CACHE = 'truechat-shell-v31';
 const CDN_CACHE = 'truechat-cdn-v1';
 const IMG_CACHE = 'truechat-img-v1';
 const SHELL = [
@@ -186,3 +186,4 @@ self.addEventListener('notificationclick', event => {
     await self.clients.openWindow('./index.html' + (id ? '#room=' + id : ''));
   })());
 });
+p
